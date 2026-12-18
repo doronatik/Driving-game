@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0c0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="נוהגים בתל מונד">
+<title>נוהגים בתל מונד</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="game" class="hidden-ui">
+  <canvas id="view"></canvas>
+
+  <!-- windscreen: tinted top band and a faint reflection of the dashboard -->
+  <div class="glass"></div>
+
+  <!-- roof lining and pillars -->
+  <div class="roof"></div>
+  <svg class="pillar left" viewBox="0 0 16 72" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="pilL" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" stop-color="#0c0d10"/><stop offset=".7" stop-color="#1b1d22"/><stop offset="1" stop-color="#090a0c"/>
+      </linearGradient>
+    </defs>
+    <path d="M0,0 L14.5,0 C12,22 8,48 4.2,72 L0,72 Z" fill="url(#pilL)"/>
+    <path d="M14.5,0 C12,22 8,48 4.2,72" fill="none" stroke="#000" stroke-width=".7" opacity=".7"/>
+  </svg>
+  <svg class="pillar right" viewBox="0 0 10 70" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="pilR" x1="1" x2="0" y1="0" y2="0">
+        <stop offset="0" stop-color="#0c0d10"/><stop offset=".7" stop-color="#1a1c20"/><stop offset="1" stop-color="#090a0c"/>
+      </linearGradient>
+    </defs>
+    <path d="M10,0 L1.2,0 C3,22 5.5,48 7.6,70 L10,70 Z" fill="url(#pilR)"/>
+  </svg>
+
+  <!-- rear-view mirror: the glass is a window onto the WebGL canvas -->
+  <div class="mirror">
+    <div class="mirror-stalk"></div>
+    <div class="mirror-body"><div id="mirror-glass"></div></div>
+  </div>
+
+  <div id="attribution"><span id="copyright"></span> <a id="report" target="_blank" rel="noopener"></a></div>
+
+  <!-- dashboard -->
+  <svg class="dash" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="dashTop" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stop-color="#34363c"/><stop offset=".18" stop-color="#1f2125"/><stop offset=".5" stop-color="#131417"/><stop offset="1" stop-color="#08090a"/>
+      </linearGradient>
+      <linearGradient id="bonnet" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="42" y2="130">
+        <stop offset="0" stop-color="#b9c6d4"/><stop offset=".14" stop-color="#6c7886"/><stop offset=".5" stop-color="#3a424c"/><stop offset="1" stop-color="#20252b"/>
+      </linearGradient>
+      <linearGradient id="dashLow" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stop-color="#0c0d0f"/><stop offset="1" stop-color="#050506"/>
+      </linearGradient>
+      <linearGradient id="trim" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" stop-color="#3a3d44" stop-opacity="0"/><stop offset=".2" stop-color="#8d9199"/><stop offset=".5" stop-color="#c9ccd2"/><stop offset=".8" stop-color="#8d9199"/><stop offset="1" stop-color="#3a3d44" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <!-- bonnet, seen over the top of the dashboard -->
+    <path d="M26,170 C190,70 350,44 500,42 C660,42 815,62 968,150 L1000,176 L1000,230 L0,230 Z" fill="url(#bonnet)"/>
+    <path d="M26,170 C190,70 350,44 500,42 C660,42 815,62 968,150" fill="none" stroke="#dfe8f2" stroke-width="1.5" opacity=".55"/>
+    <path d="M0,400 L0,122 C180,92 350,72 500,70 C660,70 830,84 1000,106 L1000,400 Z" fill="url(#dashTop)"/>
+    <path d="M0,122 C180,92 350,72 500,70 C660,70 830,84 1000,106" fill="none" stroke="#5a5d66" stroke-width="2" opacity=".55"/>
+    <path d="M0,228 C200,206 380,196 500,196 C640,196 830,204 1000,220 L1000,400 L0,400 Z" fill="url(#dashLow)"/>
+    <path d="M0,228 C200,206 380,196 500,196 C640,196 830,204 1000,220" fill="none" stroke="url(#trim)" stroke-width="3"/>
+  </svg>
+
+  <!-- air vents -->
+  <div class="vent vent-left"><i></i><i></i><i></i><i></i></div>
+
+  <!-- infotainment screen with the navigation map -->
+  <div class="nav">
+    <canvas id="nav-map"></canvas>
+    <div class="nav-top"><span id="nav-street"></span><span id="nav-compass"></span></div>
+    <div class="nav-bottom"><span id="nav-odo">0.0 ק"מ</span><span id="nav-mode"></span></div>
+  </div>
+
+  <!-- instrument cluster -->
+  <svg class="cluster" viewBox="0 0 700 300" aria-hidden="true">
+    <defs>
+      <linearGradient id="hood" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stop-color="#2c2e33"/><stop offset=".12" stop-color="#17181b"/><stop offset="1" stop-color="#060607"/>
+      </linearGradient>
+      <radialGradient id="dial" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#15171b"/><stop offset=".82" stop-color="#0a0b0d"/><stop offset=".93" stop-color="#050506"/><stop offset="1" stop-color="#3a3d44"/>
+      </radialGradient>
+      <linearGradient id="needle" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" stop-color="#ff5a3c"/><stop offset=".5" stop-color="#ff8a66"/><stop offset="1" stop-color="#d93a20"/>
+      </linearGradient>
+      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
+    </defs>
+    <path d="M14,300 L14,160 C14,48 150,8 350,8 C550,8 686,48 686,160 L686,300 Z" fill="url(#hood)"/>
+    <path d="M14,160 C14,48 150,8 350,8 C550,8 686,48 686,160" fill="none" stroke="#565962" stroke-width="2" opacity=".6"/>
+    <path d="M40,300 L40,172 C40,74 160,36 350,36 C540,36 660,74 660,172 L660,300 Z" fill="#030304"/>
+
+    <!-- tachometer -->
+    <g transform="translate(162,186)">
+      <circle r="104" fill="url(#dial)"/>
+      <g id="tach-ticks"></g>
+      <text y="44" class="g-unit">x1000 סל"ד</text>
+      <g id="tach-needle"><path d="M-3,14 L-1.2,-84 L1.2,-84 L3,14 Z" fill="url(#needle)"/></g>
+      <circle r="11" fill="#1d1f23" stroke="#3d4047" stroke-width="1.5"/>
+    </g>
+    <!-- speedometer -->
+    <g transform="translate(538,186)">
+      <circle r="104" fill="url(#dial)"/>
+      <g id="speed-ticks"></g>
+      <text y="44" class="g-unit">קמ"ש</text>
+      <g id="speed-needle"><path d="M-3,14 L-1.2,-84 L1.2,-84 L3,14 Z" fill="url(#needle)"/></g>
+      <circle r="11" fill="#1d1f23" stroke="#3d4047" stroke-width="1.5"/>
+    </g>
+    <!-- centre display -->
+    <g transform="translate(350,178)">
+      <rect x="-64" y="-76" width="128" height="170" rx="12" fill="#07090c" stroke="#1d2026"/>
+      <text id="digi-speed" y="-8" class="g-digi">0</text>
+      <text y="16" class="g-small">קמ"ש</text>
+      <g transform="translate(0,58)">
+        <text x="-36" class="g-gear" id="gear-p">P</text>
+        <text x="-12" class="g-gear" id="gear-r">R</text>
+        <text x="12" class="g-gear" id="gear-n">N</text>
+        <text x="36" class="g-gear on" id="gear-d">D</text>
+      </g>
+    </g>
+  </svg>
+
+  <!-- steering wheel -->
+  <div class="wheel-wrap" id="wheel-wrap">
+    <svg class="wheel" id="wheel" viewBox="-210 -210 420 420" aria-hidden="true">
+      <defs>
+        <radialGradient id="rimG" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="196">
+          <stop offset=".80" stop-color="#040405"/><stop offset=".85" stop-color="#17181b"/>
+          <stop offset=".905" stop-color="#3b3d43"/><stop offset=".945" stop-color="#26272b"/>
+          <stop offset=".99" stop-color="#050506"/>
+        </radialGradient>
+        <linearGradient id="spokeG" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#2f3136"/><stop offset=".35" stop-color="#1b1c20"/><stop offset="1" stop-color="#0a0a0c"/>
+        </linearGradient>
+        <linearGradient id="spokeV" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stop-color="#0b0b0d"/><stop offset=".5" stop-color="#26282c"/><stop offset="1" stop-color="#0b0b0d"/>
+        </linearGradient>
+        <radialGradient id="hubG" cx=".5" cy=".32" r=".8">
+          <stop offset="0" stop-color="#35373d"/><stop offset=".55" stop-color="#1a1b1f"/><stop offset="1" stop-color="#0b0b0d"/>
+        </radialGradient>
+        <linearGradient id="chrome" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#f1f3f6"/><stop offset=".45" stop-color="#8f949c"/><stop offset=".55" stop-color="#5b6068"/><stop offset="1" stop-color="#c7cad0"/>
+        </linearGradient>
+        <linearGradient id="hl" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <pattern id="perf" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+          <circle cx="2.5" cy="2.5" r=".85" fill="#000" opacity=".6"/>
+        </pattern>
+        <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter>
+      </defs>
+
+      <g id="wheel-rot">
+        <!-- spokes -->
+        <path d="M-46,-30 C-90,-42 -130,-40 -164,-31 L-164,37 C-130,34 -95,44 -48,54 Z" fill="url(#spokeG)"/>
+        <path d="M46,-30 C90,-42 130,-40 164,-31 L164,37 C130,34 95,44 48,54 Z" fill="url(#spokeG)"/>
+        <path d="M-31,46 C-31,100 -25,140 -23,164 L23,164 C25,140 31,100 31,46 Z" fill="url(#spokeV)"/>
+        <!-- brushed-metal inserts -->
+        <path d="M-158,27 C-128,25 -96,34 -58,43" fill="none" stroke="url(#chrome)" stroke-width="3.2" stroke-linecap="round" opacity=".85"/>
+        <path d="M158,27 C128,25 96,34 58,43" fill="none" stroke="url(#chrome)" stroke-width="3.2" stroke-linecap="round" opacity=".85"/>
+        <path d="M-12,150 L-9,96 L9,96 L12,150 Z" fill="url(#chrome)" opacity=".7"/>
+        <!-- spoke buttons -->
+        <g fill="#0c0d0f" stroke="#3a3c42" stroke-width="1">
+          <rect x="-140" y="-22" width="26" height="17" rx="5"/><rect x="-110" y="-23" width="26" height="17" rx="5"/>
+          <rect x="-140" y="0" width="26" height="17" rx="5"/><rect x="-110" y="-1" width="26" height="17" rx="5"/>
+          <rect x="114" y="-22" width="26" height="17" rx="5"/><rect x="84" y="-23" width="26" height="17" rx="5"/>
+          <rect x="114" y="0" width="26" height="17" rx="5"/><rect x="84" y="-1" width="26" height="17" rx="5"/>
+        </g>
+        <g fill="none" stroke="#9a9ea6" stroke-width="1.4" stroke-linecap="round">
+          <path d="M-131,-13.5 h8 M-127,-17.5 v8"/><path d="M-101,-14.5 h8"/>
+          <path d="M-131,6 l4,5 l4,-5"/><path d="M-101,10 l4,-5 l4,5"/>
+          <path d="M123,-13.5 h8"/><path d="M93,-18 l5,4 l-5,4"/>
+          <circle cx="127" cy="8.5" r="4"/><path d="M93,5 h8 M93,9 h8 M93,13 h5"/>
+        </g>
+
+        <!-- rim -->
+        <circle r="176" fill="none" stroke="url(#rimG)" stroke-width="36"/>
+        <!-- perforated leather grips at 9 and 3 o'clock -->
+        <path d="M-168.2,-51.8 A176,176 0 0 0 -168.2,51.8" fill="none" stroke="url(#perf)" stroke-width="30"/>
+        <path d="M168.2,-51.8 A176,176 0 0 1 168.2,51.8" fill="none" stroke="url(#perf)" stroke-width="30"/>
+        <!-- stitching -->
+        <circle r="161.5" fill="none" stroke="#a9adb5" stroke-width="1" stroke-dasharray="3.2 4.2" opacity=".45"/>
+        <!-- thumb rests where the spokes meet the rim -->
+        <path d="M-160,-34 C-150,-30 -150,34 -160,40" fill="none" stroke="#0a0a0c" stroke-width="7" stroke-linecap="round"/>
+        <path d="M160,-34 C150,-30 150,34 160,40" fill="none" stroke="#0a0a0c" stroke-width="7" stroke-linecap="round"/>
+        <!-- 12 o'clock marker -->
+        <rect x="-5.5" y="-194.5" width="11" height="37" rx="2" fill="#c3182d"/>
+        <rect x="-5.5" y="-194.5" width="11" height="37" rx="2" fill="none" stroke="#000" stroke-opacity=".5"/>
+
+        <!-- hub / airbag cover -->
+        <path d="M-64,-36 Q0,-56 64,-36 Q78,10 46,56 Q0,74 -46,56 Q-78,10 -64,-36 Z" fill="#050506" transform="scale(1.05)"/>
+        <path d="M-64,-36 Q0,-56 64,-36 Q78,10 46,56 Q0,74 -46,56 Q-78,10 -64,-36 Z" fill="url(#hubG)"/>
+        <path d="M-58,-31 Q0,-49 58,-31" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="2"/>
+        <!-- emblem -->
+        <circle r="17" fill="#0a0a0c" stroke="url(#chrome)" stroke-width="3"/>
+        <path d="M-9,7 L0,-9 L9,7 M-5,1 H5" fill="none" stroke="url(#chrome)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+
+      <!-- light from the windscreen: stays put while the wheel turns -->
+      <path d="M-161,-93 A186,186 0 0 1 161,-93" fill="none" stroke="url(#hl)" stroke-width="7" stroke-linecap="round" filter="url(#soft)" opacity=".55"/>
+    </svg>
+  </div>
+
+  <!-- pedals and gear selector -->
+  <button class="pedal brake" id="brake" aria-label="בלם"><span>בלם</span></button>
+  <button class="pedal gas" id="gas" aria-label="גז"><span>גז</span></button>
+  <button class="gear-btn" id="gear-btn" aria-label="החלפת הילוך"><b id="gear-letter">D</b><small>הילוך</small></button>
+  <button class="menu-btn" id="menu-btn" aria-label="תפריט"><i></i><i></i><i></i></button>
+
+  <div id="toast" class="toast"></div>
+  <div id="spinner" class="spinner"></div>
+</div>
+
+<!-- start screen -->
+<div id="start" class="overlay">
+  <div class="card">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="54" height="54">
+      <div>
+        <h1>נוהגים בתל מונד</h1>
+        <p>נהיגה חופשית ברחובות היישוב מתוך Google Street View. יוצאים מרחוב הלשם, עם הפנים לצפון.</p>
+      </div>
+    </div>
+
+    <ul class="how">
+      <li><b>הגה</b> החזיקו את הטלפון לרוחב בשתי ידיים וסובבו אותו כמו הגה.</li>
+      <li><b>דוושות</b> גז באגודל ימין, בלם באגודל שמאל.</li>
+      <li><b>הילוך</b> כפתור D/R מחליף בין נסיעה קדימה לרוורס (בעמידה).</li>
+    </ul>
+
+    <label class="field">
+      <span>מפתח Google Maps API <button type="button" class="link" id="key-help-btn">איך משיגים?</button></span>
+      <input id="api-key" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…">
+    </label>
+    <div id="key-help" class="help" hidden>
+      <ol>
+        <li>נכנסים ל‑<span dir="ltr">console.cloud.google.com</span> ויוצרים פרויקט עם חשבון חיוב.</li>
+        <li>מפעילים את השירות <b dir="ltr">Map Tiles API</b>.</li>
+        <li>יוצרים מפתח API תחת <span dir="ltr">Credentials</span>, ורצוי להגביל אותו לכתובת האתר ול‑Map Tiles API.</li>
+      </ol>
+      <p>המפתח נשמר רק במכשיר הזה. Google מחייבת לפי מספר אריחי התמונה מעבר למכסה החינמית החודשית.</p>
+    </div>
+
+    <div id="start-error" class="error" hidden></div>
+
+    <div class="actions">
+      <button id="start-btn" class="btn primary">התחל נסיעה</button>
+      <button id="demo-btn" class="btn">נסיעת הדגמה בלי מפתח</button>
+    </div>
+  </div>
+</div>
+
+<!-- loading -->
+<div id="loading" class="overlay" hidden>
+  <div class="loading-box"><div class="spinner show"></div><p id="loading-text">מתניעים…</p></div>
+</div>
+
+<!-- in-game menu -->
+<div id="menu" class="overlay" hidden>
+  <div class="card small">
+    <h2>תפריט</h2>
+    <label class="row"><span>רגישות ההגה</span><input id="set-sens" type="range" min="0.5" max="2" step="0.1"></label>
+    <label class="row"><span>היגוי בהטיית הטלפון</span><input id="set-tilt" type="checkbox"></label>
+    <label class="row"><span>היפוך כיוון ההגה</span><input id="set-invert" type="checkbox"></label>
+    <label class="row"><span>תמונה חדה (יותר נתונים)</span><input id="set-hd" type="checkbox"></label>
+    <label class="row"><span>צליל מנוע</span><input id="set-sound" type="checkbox"></label>
+    <p class="stat" id="menu-stat"></p>
+    <div class="actions">
+      <button id="resume-btn" class="btn primary">המשך נסיעה</button>
+      <button id="restart-btn" class="btn">חזרה לרחוב הלשם</button>
+      <button id="exit-btn" class="btn">יציאה</button>
+    </div>
+  </div>
+</div>
+
+<div id="rotate" class="rotate"><div><div class="phone"></div><p>סובבו את הטלפון לרוחב</p></div></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

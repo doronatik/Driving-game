@@ -1,0 +1,16 @@
+{
+  "name": "נוהגים בתל מונד",
+  "short_name": "תל מונד",
+  "description": "נהיגה חופשית ברחובות תל מונד מתוך Google Street View",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#06080b",
+  "theme_color": "#0b0c0f",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
